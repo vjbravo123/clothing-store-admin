@@ -10,6 +10,7 @@ const SuitSchema = new Schema(
     images: { type: [String], default: [] },
     sizes: { type: [String], default: [] },
     colors: { type: [String], default: [] },
+    mrp: Number,
     price: { type: Number, required: true },
     discountPrice: Number,
     inStock: { type: Boolean, default: true },

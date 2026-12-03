@@ -121,10 +121,18 @@
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+  body {
+    @apply bg-background text-foreground;
+    overflow-wrap: break-word;
+  }
+  :where(h1, h2, h3) {
+    text-wrap: balance;
+  }
+  :where(p, li) {
+    text-wrap: pretty;
   }
 }

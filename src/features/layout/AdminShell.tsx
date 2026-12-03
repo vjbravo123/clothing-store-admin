@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChartColumn, ExternalLink, LogOut, Menu, Shirt } from "lucide-react";
+import { ChartColumn, ExternalLink, LogOut, Menu, Shirt, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
@@ -16,15 +16,15 @@ type User = { name: string; email: string };
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
-    <nav className="flex flex-col gap-1">
+    <nav aria-label="Primary" className="flex flex-col gap-1.5">
       {NAV.map(({ href, label, icon: Icon, exact }) => {
         const active = exact ? pathname === href : pathname.startsWith(href);
         return (
-          <Link key={href} href={href} onClick={onNavigate}
-            className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${
+          <Link key={href} href={href} onClick={onNavigate} aria-current={active ? "page" : undefined}
+            className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
               active ? "bg-amber-500 text-rose-950 shadow" : "text-rose-100 hover:bg-white/10"
             }`}>
-            <Icon className="h-5 w-5" />
+            <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
             {label}
           </Link>
         );
@@ -33,7 +33,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-function SidebarBody({ user, onNavigate }: { user: User; onNavigate?: () => void }) {
+function SidebarBody({ user, onNavigate, onClose }: { user: User; onNavigate?: () => void; onClose?: () => void }) {
   const router = useRouter();
   async function logout() {
     await fetch("/api/logout", { method: "POST" });
@@ -41,26 +41,35 @@ function SidebarBody({ user, onNavigate }: { user: User; onNavigate?: () => void
     router.refresh();
   }
   return (
-    <div className="flex h-full flex-col text-rose-50">
-      <div className="mb-6 flex items-center gap-3 px-2">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500 text-xl">🧵</div>
-        <div>
-          <p className="font-bold leading-tight">Silai Studio</p>
-          <p className="text-xs text-rose-200">Admin panel</p>
+    <div className="flex h-full flex-col overflow-y-auto text-rose-50">
+      <div className="mb-6 flex items-center justify-between gap-2 px-1">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-xl">🧵</div>
+          <div className="min-w-0">
+            <p className="truncate font-bold leading-tight">Silai Studio</p>
+            <p className="truncate text-xs text-rose-200">Admin panel</p>
+          </div>
         </div>
+        {onClose && (
+          <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Close menu"
+            className="h-11 w-11 shrink-0 text-rose-100 hover:bg-white/10 hover:text-white">
+            <X className="h-5 w-5" aria-hidden="true" />
+          </Button>
+        )}
       </div>
 
       <NavLinks onNavigate={onNavigate} />
 
       <div className="mt-auto space-y-3 pt-6">
-        <a href={process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-3 text-sm text-rose-200 hover:text-white">
-          <ExternalLink className="h-4 w-4" /> View website
+        <a href={process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"} target="_blank" rel="noreferrer"
+          className="flex min-h-11 items-center gap-2 rounded-xl px-3.5 text-sm text-rose-200 hover:bg-white/10 hover:text-white">
+          <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" /> View website
         </a>
         <div className="rounded-xl bg-white/10 p-3">
           <p className="truncate text-sm font-semibold">{user.name}</p>
           <p className="truncate text-xs text-rose-200">{user.email}</p>
-          <Button onClick={logout} variant="secondary" size="sm" className="mt-3 w-full">
-            <LogOut className="mr-2 h-4 w-4" /> Log out
+          <Button onClick={logout} variant="secondary" className="mt-3 h-10 w-full">
+            <LogOut className="mr-2 h-4 w-4" aria-hidden="true" /> Log out
           </Button>
         </div>
       </div>
@@ -79,22 +88,27 @@ export default function AdminShell({ user, children }: { user: User; children: R
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between bg-rose-950 px-4 py-3 text-rose-50 shadow lg:hidden">
-        <div className="flex items-center gap-2 font-bold"><span className="text-xl">🧵</span> Silai Admin</div>
-        <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Open menu" className="text-rose-50 hover:bg-white/10 hover:text-white">
-          <Menu className="h-6 w-6" />
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 bg-rose-950 pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-2 pl-[max(1rem,env(safe-area-inset-left))] text-rose-50 shadow lg:hidden">
+        <Link href="/" className="flex min-h-11 min-w-0 items-center gap-2 font-bold">
+          <span className="text-xl" aria-hidden="true">🧵</span>
+          <span className="truncate">Silai Admin</span>
+        </Link>
+        <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Open menu"
+          className="h-11 w-11 shrink-0 text-rose-50 hover:bg-white/10 hover:text-white">
+          <Menu className="h-6 w-6" aria-hidden="true" />
         </Button>
       </header>
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="w-72 border-0 bg-linear-to-b from-rose-950 to-rose-900 p-4 text-rose-50">
+        <SheetContent side="left" showCloseButton={false}
+          className="w-72 max-w-[85dvw] border-0 bg-linear-to-b from-rose-950 to-rose-900 p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-rose-50">
           <SheetHeader className="sr-only"><SheetTitle>Menu</SheetTitle></SheetHeader>
-          <SidebarBody user={user} onNavigate={() => setOpen(false)} />
+          <SidebarBody user={user} onNavigate={() => setOpen(false)} onClose={() => setOpen(false)} />
         </SheetContent>
       </Sheet>
 
       <main className="lg:pl-64">
-        <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
+        <div className="mx-auto w-full max-w-7xl px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">{children}</div>
       </main>
     </div>
   );

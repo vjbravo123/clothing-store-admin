@@ -63,9 +63,9 @@ export default function LoginForm() {
             <div className="relative">
               <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input id="password" type={show ? "text" : "password"} autoComplete="current-password" required placeholder="••••••••"
-                value={password} onChange={(e) => setPassword(e.target.value)} className="h-11 pl-9 pr-10" />
+                value={password} onChange={(e) => setPassword(e.target.value)} className="h-11 pl-9 pr-12" />
               <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? "Hide password" : "Show password"}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-r-lg text-muted-foreground hover:text-foreground">
                 {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>

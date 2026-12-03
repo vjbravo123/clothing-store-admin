@@ -65,13 +65,13 @@ export default function ImageManager({ images, onChange }: Props) {
               {i === 0 && (
                 <span className="absolute left-2 top-2 rounded-full bg-amber-500 px-2 py-0.5 text-xs font-semibold text-rose-950">Cover</span>
               )}
-              <div className="absolute inset-x-0 bottom-0 flex justify-end gap-1 bg-linear-to-t from-black/60 to-transparent p-2">
+              <div className="absolute inset-x-0 bottom-0 flex justify-end gap-2 bg-linear-to-t from-black/65 to-transparent p-2 sm:gap-1.5">
                 {i !== 0 && (
-                  <Button type="button" size="icon" variant="secondary" className="h-8 w-8" onClick={() => makeCover(i)} aria-label="Make cover image">
+                  <Button type="button" size="icon" variant="secondary" className="h-10 w-10 sm:h-8 sm:w-8" onClick={() => makeCover(i)} aria-label="Make cover image">
                     <Star className="h-4 w-4" />
                   </Button>
                 )}
-                <Button type="button" size="icon" variant="destructive" className="h-8 w-8" onClick={() => remove(i)} aria-label="Remove image">
+                <Button type="button" size="icon" variant="destructive" className="h-10 w-10 sm:h-8 sm:w-8" onClick={() => remove(i)} aria-label="Remove image">
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
@@ -79,23 +79,23 @@ export default function ImageManager({ images, onChange }: Props) {
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground sm:p-8">
           <ImagePlus className="h-8 w-8" /> No images yet. Upload a photo or paste a link.
         </div>
       )}
 
       <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden onChange={onFiles} />
-      <Button type="button" variant="outline" className="w-full" disabled={uploading} onClick={() => fileRef.current?.click()}>
+      <Button type="button" variant="outline" className="h-11 w-full sm:h-10" disabled={uploading} onClick={() => fileRef.current?.click()}>
         {uploading ? <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> Uploading…</> : <><Upload className="mr-2 h-4 w-4" /> Upload images</>}
       </Button>
 
       <div className="flex gap-2">
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <Link2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Paste image URL" className="pl-9"
+          <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Paste image URL" className="h-11 pl-9 sm:h-10"
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addUrl(); } }} />
         </div>
-        <Button type="button" variant="secondary" onClick={addUrl}>Add</Button>
+        <Button type="button" variant="secondary" className="h-11 shrink-0 px-4 sm:h-10" onClick={addUrl}>Add</Button>
       </div>
 
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}

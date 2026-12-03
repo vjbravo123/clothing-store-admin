@@ -35,7 +35,10 @@ export async function PUT(req: Request, { params }: Ctx) {
   try {
     await connectDB();
     const update: Record<string, unknown> = { $set: parsed.set };
-    if (parsed.unsetDiscount) update.$unset = { discountPrice: "" };
+    const unset: Record<string, ""> = {};
+    if (parsed.unsetMrp) unset.mrp = "";
+    if (parsed.unsetDiscount) unset.discountPrice = "";
+    if (Object.keys(unset).length) update.$unset = unset;
     const suit = await Suit.findByIdAndUpdate(id, update, { new: true }).lean();
     return suit ? NextResponse.json(suit) : NextResponse.json({ error: "Not found" }, { status: 404 });
   } catch {

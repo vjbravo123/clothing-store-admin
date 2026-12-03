@@ -8,6 +8,7 @@ export type AdminSuit = {
   images?: string[];
   sizes?: string[];
   colors?: string[];
+  mrp?: number;
   price: number;
   discountPrice?: number;
   inStock?: boolean;
