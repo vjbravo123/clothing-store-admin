@@ -106,8 +106,6 @@ export default function SuitForm({ id }: { id: string }) {
     if (!(price > 0)) return setMsg({ type: "err", text: "Enter a valid price" });
     if (form.mrp && !(mrp > 0))
       return setMsg({ type: "err", text: "Enter a valid MRP price" });
-    if (form.mrp && mrp < price)
-      return setMsg({ type: "err", text: "MRP price must be greater than or equal to the price" });
     if (form.discountPrice && !(discount > 0 && discount < price))
       return setMsg({ type: "err", text: "Discounted price must be lower than the price" });
 
