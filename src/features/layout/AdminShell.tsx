@@ -2,18 +2,21 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChartColumn, ExternalLink, LogOut, Menu, Shirt, X } from "lucide-react";
+import { ChartColumn, ExternalLink, LogOut, Menu, Shirt, ShoppingBag, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import PendingBanner from "@/features/requests/PendingBanner";
+import { usePendingRequests } from "@/features/requests/usePendingRequests";
 
 const NAV = [
   { href: "/", label: "Analytics", icon: ChartColumn, exact: true },
+  { href: "/requests", label: "Requests", icon: ShoppingBag, exact: false },
   { href: "/suits", label: "Suits", icon: Shirt, exact: false },
 ];
 
 type User = { name: string; email: string };
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+function NavLinks({ onNavigate, pending }: { onNavigate?: () => void; pending: number }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Primary" className="flex flex-col gap-1.5">
@@ -26,6 +29,9 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             }`}>
             <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
             {label}
+            {href === "/requests" && pending > 0 && (
+              <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-xs font-bold text-white">{pending}</span>
+            )}
           </Link>
         );
       })}
@@ -33,7 +39,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-function SidebarBody({ user, onNavigate, onClose }: { user: User; onNavigate?: () => void; onClose?: () => void }) {
+function SidebarBody({ user, pending, onNavigate, onClose }: { user: User; pending: number; onNavigate?: () => void; onClose?: () => void }) {
   const router = useRouter();
   async function logout() {
     await fetch("/api/logout", { method: "POST" });
@@ -58,7 +64,7 @@ function SidebarBody({ user, onNavigate, onClose }: { user: User; onNavigate?: (
         )}
       </div>
 
-      <NavLinks onNavigate={onNavigate} />
+      <NavLinks onNavigate={onNavigate} pending={pending} />
 
       <div className="mt-auto space-y-3 pt-6">
         <a href={process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"} target="_blank" rel="noreferrer"
@@ -79,12 +85,13 @@ function SidebarBody({ user, onNavigate, onClose }: { user: User; onNavigate?: (
 
 export default function AdminShell({ user, children }: { user: User; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  const { pending, unseen } = usePendingRequests();
 
   return (
     <div className="min-h-dvh bg-muted/40">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 bg-linear-to-b from-rose-950 to-rose-900 p-4 lg:block">
-        <SidebarBody user={user} />
+        <SidebarBody user={user} pending={pending} />
       </aside>
 
       {/* Mobile top bar */}
@@ -103,12 +110,15 @@ export default function AdminShell({ user, children }: { user: User; children: R
         <SheetContent side="left" showCloseButton={false}
           className="w-72 max-w-[85dvw] border-0 bg-linear-to-b from-rose-950 to-rose-900 p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-rose-50">
           <SheetHeader className="sr-only"><SheetTitle>Menu</SheetTitle></SheetHeader>
-          <SidebarBody user={user} onNavigate={() => setOpen(false)} onClose={() => setOpen(false)} />
+          <SidebarBody user={user} pending={pending} onNavigate={() => setOpen(false)} onClose={() => setOpen(false)} />
         </SheetContent>
       </Sheet>
 
       <main className="lg:pl-64">
-        <div className="mx-auto w-full max-w-7xl px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">{children}</div>
+        <div className="mx-auto w-full max-w-7xl px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
+          <PendingBanner pending={pending} unseen={unseen} />
+          {children}
+        </div>
       </main>
     </div>
   );
