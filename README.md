@@ -48,4 +48,5 @@ Set in `.env.local`: `GEMINI_API_KEY`, `GEMINI_CHAT_MODEL`, `GEMINI_VISION_MODEL
 
 - Every incoming WhatsApp **text** is answered by Gemini (`src/lib/gemini.ts`, `src/lib/ai-chat.ts`); **photos** go to the vision model. Each customer has a conversation in the `conversations` collection (last 20 messages are sent as context).
 - The prompt is in `SYSTEM_PROMPT` (`src/lib/ai-chat.ts`). For now it answers anything; later change the `SCOPE` block to website/database topics only. The prompt already forbids mentioning MRP – only the main price is quoted. When you add database context, pass `price` only, never `mrp`.
-- If `GEMINI_API_KEY` is empty or Gemini fails, the old generic auto-reply is sent instead.
+- **No timeout.** The webhook answers Meta immediately and the AI reply is produced in the background (`after()` + a per-customer queue, so one customer's messages are answered in order). A slow Gemini answer is simply waited for; temporary errors (429/5xx/network/empty answer) are retried up to 6 times with growing pauses. On Vercel-like hosts the background work is limited by `maxDuration` in the webhook route (set to 300 s).
+- If `GEMINI_API_KEY` is empty, the old generic auto-reply is sent. If Gemini fails for good (wrong key/model name), the customer gets a short "please send again" message and the reason is logged as `AI reply failed:`.

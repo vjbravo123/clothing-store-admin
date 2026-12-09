@@ -1,6 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
-import { AI_FALLBACK_NON_TEXT, replyToCustomer } from "@/lib/ai-chat";
+import { AI_FALLBACK_NON_TEXT, AI_FAILED_TEXT, replyToCustomer } from "@/lib/ai-chat";
 import { geminiConfigured } from "@/lib/gemini";
 import { AUTO_REPLY_TEXT, downloadWaImage, safeEqual, sendWhatsAppText, verifyMetaSignature } from "@/lib/whatsapp";
 import InboundMessage from "@/models/InboundMessage";
@@ -9,6 +9,9 @@ import PurchaseRequest from "@/models/PurchaseRequest";
 // Public on purpose (Meta calls it) – no admin session here. Protected by the verify token + signature.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// The AI answer is produced after Meta gets its 200, and may take a while. On Vercel-like hosts this is the
+// longest the background work may run (seconds); on your own server/`next start` there is no such limit.
+export const maxDuration = 300;
 
 /** Meta's "Verify and save" step: echo hub.challenge when the verify token matches. */
 export async function GET(req: Request) {
@@ -95,8 +98,21 @@ async function buildReply(msg: WaMessage, profileName?: string): Promise<string>
     });
   } catch (e) {
     console.error("AI reply failed:", e);
-    return AUTO_REPLY_TEXT();
+    return AI_FAILED_TEXT;
   }
+}
+
+/**
+ * One customer's messages are answered strictly one after another (in the order they were sent),
+ * while different customers are handled in parallel.
+ */
+const queues = new Map<string, Promise<void>>();
+function enqueue(phone: string, job: () => Promise<void>) {
+  const next = (queues.get(phone) ?? Promise.resolve()).then(job, job).finally(() => {
+    if (queues.get(phone) === next) queues.delete(phone);
+  });
+  queues.set(phone, next);
+  after(next); // keeps the work alive after the response has been sent
 }
 
 /** Incoming messages and delivery statuses. Always answers 200 so Meta doesn't keep retrying. */
@@ -142,9 +158,17 @@ export async function POST(req: Request) {
             throw e;
           }
 
+          // Answered in the background so Meta gets its 200 straight away (no retries), however long Gemini takes.
           const profileName = value.contacts?.find((c) => c.wa_id === msg.from)?.profile?.name;
-          const reply = await sendWhatsAppText(msg.from, await buildReply(msg, profileName));
-          if (reply.ok) await InboundMessage.updateOne({ _id: saved._id }, { $set: { autoReplied: true } });
+          const messageId = saved._id;
+          enqueue(msg.from, async () => {
+            try {
+              const reply = await sendWhatsAppText(msg.from, await buildReply(msg, profileName));
+              if (reply.ok) await InboundMessage.updateOne({ _id: messageId }, { $set: { autoReplied: true } });
+            } catch (e) {
+              console.error("WhatsApp reply job failed:", e);
+            }
+          });
         }
       }
     }
