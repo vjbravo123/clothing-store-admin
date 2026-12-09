@@ -103,6 +103,29 @@ export function sendApprovalMessage(r: ApprovalInfo) {
   );
 }
 
+/** Downloads an image a customer sent (media id -> temporary URL -> bytes). Max 5 MB. */
+export async function downloadWaImage(mediaId: string): Promise<{ mimeType: string; base64: string } | null> {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN;
+  if (!token) return null;
+  try {
+    const auth = { Authorization: `Bearer ${token}` };
+    const metaRes = await fetch(`https://graph.facebook.com/${API_VERSION()}/${mediaId}`, {
+      headers: auth,
+      signal: AbortSignal.timeout(10_000),
+    });
+    const meta = await metaRes.json().catch(() => ({}));
+    if (!metaRes.ok || !meta?.url) return null;
+    const fileRes = await fetch(meta.url, { headers: auth, signal: AbortSignal.timeout(20_000) });
+    if (!fileRes.ok) return null;
+    const buf = Buffer.from(await fileRes.arrayBuffer());
+    if (buf.length > 5 * 1024 * 1024) return null;
+    return { mimeType: meta.mime_type || "image/jpeg", base64: buf.toString("base64") };
+  } catch (e) {
+    console.error("WhatsApp media download failed:", e);
+    return null;
+  }
+}
+
 export const AUTO_REPLY_TEXT = () =>
   process.env.WHATSAPP_AUTO_REPLY?.trim() ||
   "Namaste! 🙏 Thank you for messaging Silai Studio.\n\nThis is an automated reply. We have received your message and will get back to you soon.";

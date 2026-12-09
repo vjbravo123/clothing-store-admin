@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
-import { AUTO_REPLY_TEXT, safeEqual, sendWhatsAppText, verifyMetaSignature } from "@/lib/whatsapp";
+import { AI_FALLBACK_NON_TEXT, replyToCustomer } from "@/lib/ai-chat";
+import { geminiConfigured } from "@/lib/gemini";
+import { AUTO_REPLY_TEXT, downloadWaImage, safeEqual, sendWhatsAppText, verifyMetaSignature } from "@/lib/whatsapp";
 import InboundMessage from "@/models/InboundMessage";
 import PurchaseRequest from "@/models/PurchaseRequest";
 
@@ -19,7 +21,13 @@ export async function GET(req: Request) {
   return new Response("Forbidden", { status: 403 });
 }
 
-type WaMessage = { id: string; from: string; type: string; text?: { body?: string } };
+type WaMessage = {
+  id: string;
+  from: string;
+  type: string;
+  text?: { body?: string };
+  image?: { id: string; mime_type?: string; caption?: string };
+};
 type WaStatus = {
   id: string; // wamid of the message we sent
   status: "sent" | "delivered" | "read" | "failed" | string;
@@ -70,6 +78,27 @@ async function applyStatus(st: WaStatus) {
   if (failed) console.error("WhatsApp delivery failed:", st.id, reason);
 }
 
+/** AI answer for text and photos; the generic auto-reply is only a fallback if the AI is off or fails. */
+async function buildReply(msg: WaMessage, profileName?: string): Promise<string> {
+  const isText = msg.type === "text" && !!msg.text?.body;
+  const isImage = msg.type === "image" && !!msg.image?.id;
+  if (!isText && !isImage) return geminiConfigured() ? AI_FALLBACK_NON_TEXT : AUTO_REPLY_TEXT();
+  if (!geminiConfigured()) return AUTO_REPLY_TEXT();
+  try {
+    const image = isImage ? await downloadWaImage(msg.image!.id) : null;
+    if (isImage && !image) return "Sorry, I could not open that photo. Please send it again 🙏";
+    return await replyToCustomer({
+      phone: msg.from,
+      profileName,
+      text: (msg.text?.body ?? msg.image?.caption ?? "").slice(0, 2000),
+      image: image ?? undefined,
+    });
+  } catch (e) {
+    console.error("AI reply failed:", e);
+    return AUTO_REPLY_TEXT();
+  }
+}
+
 /** Incoming messages and delivery statuses. Always answers 200 so Meta doesn't keep retrying. */
 export async function POST(req: Request) {
   const raw = await req.text();
@@ -106,14 +135,15 @@ export async function POST(req: Request) {
               from: msg.from,
               profileName: value.contacts?.find((c) => c.wa_id === msg.from)?.profile?.name,
               type: msg.type,
-              text: msg.text?.body?.slice(0, 2000),
+              text: (msg.text?.body ?? msg.image?.caption)?.slice(0, 2000),
             });
           } catch (e) {
             if ((e as { code?: number }).code === 11000) continue; // already handled
             throw e;
           }
 
-          const reply = await sendWhatsAppText(msg.from, AUTO_REPLY_TEXT());
+          const profileName = value.contacts?.find((c) => c.wa_id === msg.from)?.profile?.name;
+          const reply = await sendWhatsAppText(msg.from, await buildReply(msg, profileName));
           if (reply.ok) await InboundMessage.updateOne({ _id: saved._id }, { $set: { autoReplied: true } });
         }
       }

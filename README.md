@@ -42,3 +42,10 @@ Set in `.env.local`: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATS
 1. Deploy the admin app on a public HTTPS URL (locally: `ngrok http 3001`).
 2. Meta → WhatsApp → Configuration → **Callback URL** `https://<your-domain>/api/webhook/whatsapp`, **Verify token** = `WHATSAPP_VERIFY_TOKEN` → *Verify and save*.
 3. Under *Webhook fields* subscribe to **messages**.
+
+## AI replies (Gemini)
+Set in `.env.local`: `GEMINI_API_KEY`, `GEMINI_CHAT_MODEL`, `GEMINI_VISION_MODEL` (restart after changing).
+
+- Every incoming WhatsApp **text** is answered by Gemini (`src/lib/gemini.ts`, `src/lib/ai-chat.ts`); **photos** go to the vision model. Each customer has a conversation in the `conversations` collection (last 20 messages are sent as context).
+- The prompt is in `SYSTEM_PROMPT` (`src/lib/ai-chat.ts`). For now it answers anything; later change the `SCOPE` block to website/database topics only. The prompt already forbids mentioning MRP – only the main price is quoted. When you add database context, pass `price` only, never `mrp`.
+- If `GEMINI_API_KEY` is empty or Gemini fails, the old generic auto-reply is sent instead.
